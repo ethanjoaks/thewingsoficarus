@@ -21,7 +21,8 @@ h3{font-size:19px;margin:30px 0 8px}
 .btn{display:inline-block;margin-top:22px;padding:13px 26px;border:1px solid var(--ink);text-decoration:none;font-family:"Cinzel",Georgia,serif;letter-spacing:.14em;font-size:14px;text-transform:uppercase}
 .btn:hover{background:var(--ink);color:var(--paper)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:28px 0 8px}
-.card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.card img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;display:block}
+.card img.left{object-position:left center}
 .card p{margin:10px 0 0;font-size:16px;color:var(--muted)}
 .band{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:56px 0;margin:64px 0}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
