@@ -44,12 +44,13 @@ def fetch():
             im = sorted(etsy._req("GET", f"/listings/{l['listing_id']}/images")["results"], key=lambda x: x["rank"])
         except Exception:
             im = []
-        return [{"u570": i["url_570xN"], "full": i["url_fullxfull"]} for i in im[:2]]
+        return [{"u570": i["url_570xN"], "full": i["url_fullxfull"]} for i in im[:4]]
     with cf.ThreadPoolExecutor(6) as ex:
         ims = list(ex.map(imgs, out))
     data = [dict(id=l["listing_id"], title=html.unescape(l["title"]), url=f"https://www.etsy.com/listing/{l['listing_id']}",
                  price=l["price"]["amount"] / l["price"]["divisor"], views=l.get("views") or 0, favs=l.get("num_favorers") or 0,
-                 created=l.get("original_creation_timestamp") or 0, images=im) for l, im in zip(out, ims)]
+                 created=l.get("original_creation_timestamp") or 0, images=im,
+                 desc=html.unescape(l.get("description") or ""), tags=l.get("tags") or []) for l, im in zip(out, ims)]
     os.chdir(ROOT)
     DATA.parent.mkdir(exist_ok=True); DATA.write_text(json.dumps(data, indent=1))
     return data
@@ -200,13 +201,34 @@ def price(p):
     return ("From " if p["from"] else "") + s
 
 
+def purl(p):
+    s = re.sub(r"[^a-z0-9]+", "-", f"{p['name']} {p['type']}".lower()).strip("-")
+    return f"/p/{s}-{p['id']}/"
+
+
+def blurb(p):
+    """Etsy description, first paragraphs, cleaned for the site (no first-person lines, no shop boilerplate)."""
+    raw = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]", "", p.get("desc") or "")
+    paras = [x.strip() for x in re.split(r"\n\s*\n", raw) if x.strip()]
+    keep = []
+    for x in paras:
+        if re.search(r"\b(we|our|us|i|me|my)\b", x, re.I) and not re.search(r"\bUS\b", x):
+            continue
+        if re.search(r"(?i)^(shipping|returns|processing|care|please note|note:|© |copyright)", x):
+            continue
+        keep.append(x)
+        if sum(len(k) for k in keep) > 700:
+            break
+    return keep
+
+
 def card(p, lazy=True):
     im = p["imgs"]
     if not im:
         return ""
     alt = f"{p['name']} {p['type']}"
     hover = f'<img class="alt" src="{im[1]}" alt="" loading="lazy" width="720" height="720">' if len(im) > 1 else ""
-    return f'''<a class="card" href="{p['url']}" rel="noopener">
+    return f'''<a class="card" href="{purl(p)}">
   <div class="card-img"><img src="{im[0]}" alt="{e(alt)}" {'loading="lazy" ' if lazy else ''}width="720" height="720">{hover}</div>
   <div class="card-meta"><span class="card-type">{e(p['type'])}</span><h3>{e(p['name'])}</h3><span class="card-price">{price(p)}</span></div>
 </a>'''
@@ -350,6 +372,31 @@ def build(data):
         t, d, b = re.search(r"<title>(.*?)</title>", src).group(1), re.search(r'name="description" content="(.*?)"', src).group(1), re.search(r"<main[^>]*>(.*)</main>", src, re.S).group(1)
         out[f"/{slug}/"] = page(f"/{slug}/", html.unescape(t), html.unescape(d), f'<div class="doc">{b}</div>', ld=[ORG])
 
+    # product pages (one per listing; Pinterest catalog links here) ----
+    for p in prods:
+        if not p["imgs"]:
+            continue
+        c = CATS[p["cat"]]
+        big = [im["u570"].replace("il_570xN", "il_1140xN") for im in p["images"]]
+        gal = "".join(f'<img src="{u}" alt="{e(p["name"])} {e(p["type"])}, photo {i + 1}" width="1140" height="1140"{" loading=lazy" if i else " fetchpriority=high"}>' for i, u in enumerate(big))
+        text = "".join(f"<p>{e(x).replace(chr(10), '<br>')}</p>" for x in blurb(p))
+        rel = [q for q in one_per_design(by[p["cat"]]) if q["id"] != p["id"] and q["design"] != p["design"]][:4]
+        body = f'''<section class="wrap pdp">
+<div class="pdp-gal">{gal}</div>
+<div class="pdp-info"><nav class="bc"><a href="/">Home</a> / <a href="{c['path']}">{c['nav']}</a></nav>
+<p class="kicker">{e(p['type'])}</p><h1>{e(p['name'])}</h1>{f'<p class="pdp-sub">{e(p["sub"])}</p>' if p['sub'] else ''}
+<p class="pdp-price">{price(p)}</p>
+<a class="btn btn-dark pdp-buy" href="{p['url']}" rel="noopener">Buy on Etsy</a>
+<p class="pdp-note">Secure checkout, sizes and options on Etsy. Printed to order and shipped from the US.</p>
+<div class="pdp-desc">{text}</div></div></section>
+{f'<section class="wrap shelf"><div class="shelf-h"><h2>More {c["nav"].lower()}</h2><a class="more" href="{c["path"]}">View all &rarr;</a></div><div class="grid g4">{"".join(card(q) for q in rel)}</div></section>' if rel else ''}'''
+        pld = {"@context": "https://schema.org", "@type": "Product", "name": f"{p['name']} {p['type']}", "image": big, "sku": str(p["id"]),
+               "description": " ".join(blurb(p))[:500] or p["title"], "brand": {"@type": "Brand", "name": BRAND},
+               "offers": {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": SITE + purl(p)}}
+        out[purl(p)] = page(purl(p), f"{p['name']} {p['type']} | {BRAND}"[:70], (f"{p['name']} {p['type']}. " + " ".join(blurb(p)))[:155],
+                            body, active=p["cat"], ld=[ORG, crumbs(c["h1"], c["path"]), pld], og_img=big[0])
+    catalog(prods)
+
     out["/404.html"] = page("/404.html", f"Page not found | {BRAND}", "Page not found.",
                             f'<section class="wrap cat-head"><h1>Lost at sea.</h1><p>That page flew too close to the sun. Try the <a href="/shop/">full collection</a> or the <a href="{ETSY}">Etsy shop</a>.</p></section>')
 
@@ -362,6 +409,28 @@ def build(data):
         f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod><priority>{pri.get(u, '0.6' if u in ('/privacy/', '/terms/') else '0.9')}</priority></url>\n" for u in urls) + "</urlset>\n")
     (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     print("built", len(out), "pages;", {k: len(v) for k, v in by.items()})
+
+
+GPC = {"apparel": "Apparel & Accessories > Clothing > Shirts & Tops", "calendars": "Office Supplies > General Office Supplies > Calendars, Organizers & Planners",
+       "wall-art": "Home & Garden > Decor > Artwork > Posters, Prints, & Visual Artwork"}
+
+
+def catalog(prods):
+    """Pinterest catalog feed (catalog.csv on the site); links point at the product pages on this domain."""
+    import csv
+    rows = []
+    for p in prods:
+        if not p["imgs"]:
+            continue
+        d = " ".join(blurb(p)) or p["title"]
+        rows.append({"id": str(p["id"]), "title": f"{p['name']} {p['type']}"[:150], "description": d[:9999],
+                     "link": SITE + purl(p), "image_link": p["images"][0]["full"],
+                     "additional_image_link": ",".join(im["full"] for im in p["images"][1:4]),
+                     "price": f"{p['price']:.2f} USD", "availability": "in stock", "condition": "new", "brand": BRAND,
+                     "google_product_category": GPC[p["cat"]], "product_type": f"{CATS[p['cat']]['h1']} > {p['type']}"})
+    with open(ROOT / "catalog.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    print("catalog rows", len(rows))
 
 
 if __name__ == "__main__":
