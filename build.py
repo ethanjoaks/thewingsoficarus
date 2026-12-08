@@ -128,7 +128,7 @@ CATS = {
         intro="Twelve months of real art for 2027: Greek gods and myths, the Roman Empire, Norse and Egyptian mythology, Dante's Inferno with Gustave Doré, Edgar Allan Poe, Sherlock Holmes in Sidney Paget's original illustrations, and gothic literature. Each calendar uses genuine public-domain paintings and engravings, never AI art.",
         faq=[("What size are the calendars?", "10.8 x 8.4 inches closed, opening to a 10.8 x 16.8 inch hanging calendar, printed on semi-glossy paper with a hanging hole."),
              ("Does the art use AI?", "No. Every month is a real public-domain painting or engraving, credited with the artist and year."),
-             ("When should I order for Christmas?", "Calendars are printed to order and shipped standard. Order by December 13 for the best chance of delivery before Christmas in the US.")]),
+             ("When is the Christmas order deadline?", "Calendars are printed to order and shipped standard. Order by December 13 for the best chance of delivery before Christmas in the US.")]),
 }
 
 
@@ -153,12 +153,12 @@ def header(active=""):
     links = "".join(f'<a href="{c["path"]}"{" aria-current=page" if active == k else ""}>{c["nav"]}</a>' for k, c in CATS.items())
     return f'''{announce()}
 <header class="hdr"><div class="hdr-in">
-  <nav class="nav-l" aria-label="Shop">{links}<a href="/the-wings-of-icarus/"{" aria-current=page" if active == "story" else ""}>Our Story</a></nav>
+  <nav class="nav-l" aria-label="Shop">{links}<a href="/the-wings-of-icarus/"{" aria-current=page" if active == "story" else ""}>The Story</a></nav>
   <a class="logo" href="/" aria-label="{BRAND} home"><span class="logo-main">ICARUS</span><span class="logo-sub">PRINT CO.</span></a>
   <div class="nav-r"><a class="btn-sm" href="{ETSY}">Shop on Etsy</a></div>
   <button class="burger" aria-label="Menu" onclick="document.body.classList.toggle('menu')"><span></span><span></span></button>
 </div>
-<nav class="mnav" aria-label="Mobile">{links}<a href="/the-wings-of-icarus/">Our Story</a><a href="/shop/">Shop all</a><a href="{ETSY}">Etsy shop</a></nav>
+<nav class="mnav" aria-label="Mobile">{links}<a href="/the-wings-of-icarus/">The Story</a><a href="/shop/">Shop all</a><a href="{ETSY}">Etsy shop</a></nav>
 </header>'''
 
 
@@ -168,7 +168,7 @@ def footer():
   <div class="ftr-brand"><a class="logo logo-lg" href="/"><span class="logo-main">ICARUS</span><span class="logo-sub">PRINT CO.</span></a>
     <p>The Wings of Icarus. Greek mythology apparel, classical art prints and 2027 calendars made from real masterpieces.</p></div>
   <div><h4>Shop</h4><ul>{cats}<li><a href="/shop/">Shop all</a></li></ul></div>
-  <div><h4>Company</h4><ul><li><a href="/the-wings-of-icarus/">Our story</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li></ul></div>
+  <div><h4>Company</h4><ul><li><a href="/the-wings-of-icarus/">The story</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/terms/">Terms of use</a></li></ul></div>
   <div><h4>Contact</h4><ul><li><a href="{ETSY}">Etsy shop &amp; orders</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li></ul></div>
 </div><div class="wrap ftr-base">&copy; {TODAY.year} {BRAND} All artwork reproduced is in the public domain; restorations and designs &copy; {BRAND}</div></footer>'''
 
@@ -274,16 +274,16 @@ def build(data):
 {row("calendars", 4, "Best-selling 2027 calendars")}
 <section class="story-band"><div class="wrap story-grid">
   <img src="/img/gowy.webp" alt="The Flight of Icarus by Jacob Peter Gowy, 1636" loading="lazy" width="1000" height="1080">
-  <div><p class="kicker">Our story</p><h2>Why the wings of Icarus?</h2>
+  <div><p class="kicker">The story</p><h2>Why the wings of Icarus?</h2>
   <p>Daedalus built his son wings of feathers and wax and warned him to fly the middle course: not so low that the sea soaks the feathers, not so high that the sun melts the wax. Icarus flew too high anyway.</p>
-  <p>We named the shop after him because the myth is about ambition, and about building something beautiful enough to be worth the risk. Everything we make starts from that kind of art.</p>
+  <p>The shop carries his name because the myth is about ambition, and about building something beautiful enough to be worth the risk. Every design starts from that kind of art.</p>
   <a class="btn btn-dark" href="/the-wings-of-icarus/">Read the story</a></div>
 </div></section>
 {row("apparel", 8, "Apparel")}
 {row("wall-art", 8, "Wall art")}
 <section class="wrap pillars">
-  <div><h3>Real art, never AI</h3><p>Our prints and calendars reproduce genuine public-domain paintings and engravings, restored from museum scans and credited to the artist.</p></div>
-  <div><h3>Printed to order</h3><p>Every piece is made when you order it by our US print partners, then shipped to your door, so nothing sits in a warehouse.</p></div>
+  <div><h3>Real art, never AI</h3><p>The prints and calendars reproduce genuine public-domain paintings and engravings, restored from museum scans and credited to the artist.</p></div>
+  <div><h3>Printed to order</h3><p>Every piece is made when you order it by US print partners, then shipped to your door, so nothing sits in a warehouse.</p></div>
   <div><h3>Bought safely on Etsy</h3><p>Checkout, payment and buyer protection run through Etsy. Returns are accepted within 30 days on eligible items.</p></div>
 </section>'''
     out["/"] = page("/", "Icarus Print Co. | The Wings of Icarus: Greek Mythology Apparel, Art Prints & Calendars",
@@ -312,12 +312,12 @@ def build(data):
     allb = "".join(f'''<section class="wrap shelf"><div class="shelf-h"><h2>{c["h1"]}</h2><a class="more" href="{c["path"]}">Open {c["nav"].lower()} &rarr;</a></div>
 <div class="grid g4">{"".join(card(p) for p in by[k])}</div></section>''' for k, c in CATS.items())
     out["/shop/"] = page("/shop/", "Shop All | Icarus Print Co.", "Every Icarus Print Co. design: Greek mythology apparel, classical wall art prints and 2027 art calendars.",
-                         f'<section class="wrap cat-head"><nav class="bc"><a href="/">Home</a> / Shop all</nav><h1>Shop all</h1><p>The full collection. Every product opens on our Etsy shop, where checkout, shipping and returns are handled.</p></section>{allb}',
+                         f'<section class="wrap cat-head"><nav class="bc"><a href="/">Home</a> / Shop all</nav><h1>Shop all</h1><p>The full collection. Every product opens on the Icarus Print Co. Etsy shop, where checkout, shipping and returns are handled.</p></section>{allb}',
                          ld=[ORG, crumbs("Shop all", "/shop/")])
 
     # story -----------------------------------------------------------
     story = f'''<article class="story">
-<section class="wrap cat-head"><nav class="bc"><a href="/">Home</a> / Our story</nav><p class="kicker">Our story</p><h1>The Wings of Icarus</h1>
+<section class="wrap cat-head"><nav class="bc"><a href="/">Home</a> / The story</nav><p class="kicker">The story</p><h1>The Wings of Icarus</h1>
 <p>The myth behind the name, and why a small shop of mythology apparel and classical art is called Icarus.</p></section>
 <figure class="wrap wide"><img src="/img/hero.webp" alt="Landscape with the Fall of Icarus, after Pieter Bruegel the Elder" width="2400" height="1300" loading="lazy">
 <figcaption>Landscape with the Fall of Icarus, after Pieter Bruegel the Elder (c. 1560). Icarus is the pair of legs in the sea, bottom right.</figcaption></figure>
@@ -329,9 +329,9 @@ def build(data):
 <h2>What the wings of Icarus mean</h2>
 <p>The story is usually told as a warning against hubris, the pride that ignores limits. Ovid told it that way in the <em>Metamorphoses</em>, and "flying too close to the sun" became shorthand for overreaching.</p>
 <p>But artists have always read it two ways. Bruegel painted the fall as a tiny splash nobody notices, while the ploughman keeps ploughing. Jacob Peter Gowy painted it as pure drama, the boy tumbling headfirst past his father. Herbert Draper painted the lament. For many people the wings are also a symbol of ambition, imagination and the courage to attempt something beautiful, even at a risk.</p>
-<h2>Why our shop is named after him</h2>
+<h2>Why the shop is named after him</h2>
 <p>Icarus Print Co. started as one person's attempt to build something from nothing. The name is a reminder of both halves of the myth: aim high, and remember the craft that keeps you in the air.</p>
-<p>That is why everything we make begins with real craft. Our wall art and calendars reproduce genuine public-domain masterpieces by Bruegel, Gowy, Turner, Waterhouse, Doré and others, restored from museum scans and credited to the artist. Our apparel brings the same myths and books, from Icarus and Medusa to Poe and Marcus Aurelius, into clothes you can wear every day.</p>
+<p>That is why every Icarus Print Co. product begins with real craft. The wall art and calendars reproduce genuine public-domain masterpieces by Bruegel, Gowy, Turner, Waterhouse, Doré and others, restored from museum scans and credited to the artist. The apparel brings the same myths and books, from Icarus and Medusa to Poe and Marcus Aurelius, into clothes you can wear every day.</p>
 <p class="cta-row"><a class="btn btn-dark" href="{CATS['apparel']['path']}">Shop Greek mythology apparel</a> <a class="btn btn-ghost-dark" href="{CATS['wall-art']['path']}">Shop Icarus art prints</a></p>
 </div>
 <section class="wrap shelf"><div class="shelf-h"><h2>Icarus in the collection</h2></div>
@@ -340,7 +340,7 @@ def build(data):
     art_ld = {"@context": "https://schema.org", "@type": "Article", "headline": "The Wings of Icarus: the myth and the meaning",
               "author": {"@type": "Organization", "name": BRAND}, "publisher": {"@type": "Organization", "name": BRAND, "logo": {"@type": "ImageObject", "url": SITE + "/img/favicon.png"}},
               "image": SITE + "/img/hero.webp", "datePublished": "2026-12-08", "dateModified": TODAY.isoformat(), "mainEntityOfPage": SITE + "/the-wings-of-icarus/"}
-    out["/the-wings-of-icarus/"] = page("/the-wings-of-icarus/", "The Wings of Icarus: The Myth, Its Meaning & Our Story | Icarus Print Co.",
+    out["/the-wings-of-icarus/"] = page("/the-wings-of-icarus/", "The Wings of Icarus: The Myth, Its Meaning & the Story Behind Icarus Print Co.",
                                         "The myth of Icarus and Daedalus, what the wings of Icarus mean, how Bruegel and Gowy painted the fall, and why Icarus Print Co. is named after him.",
                                         story, active="story", ld=[ORG, crumbs("The Wings of Icarus", "/the-wings-of-icarus/"), art_ld])
 
@@ -351,7 +351,7 @@ def build(data):
         out[f"/{slug}/"] = page(f"/{slug}/", html.unescape(t), html.unescape(d), f'<div class="doc">{b}</div>', ld=[ORG])
 
     out["/404.html"] = page("/404.html", f"Page not found | {BRAND}", "Page not found.",
-                            f'<section class="wrap cat-head"><h1>Lost at sea.</h1><p>That page flew too close to the sun. Try the <a href="/shop/">full collection</a> or our <a href="{ETSY}">Etsy shop</a>.</p></section>')
+                            f'<section class="wrap cat-head"><h1>Lost at sea.</h1><p>That page flew too close to the sun. Try the <a href="/shop/">full collection</a> or the <a href="{ETSY}">Etsy shop</a>.</p></section>')
 
     for path, doc in out.items():
         f = ROOT / (path.strip("/") or "index.html") if path.endswith(".html") else ROOT / path.strip("/") / "index.html"
