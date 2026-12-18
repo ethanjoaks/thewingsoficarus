@@ -95,6 +95,10 @@ def enrich(p):
     p["name"] = re.sub(r"^2027\s+|\s+(Wall Calendar|Christmas Sweatshirt|Christmas T-Shirt|Sweatshirt|T-Shirt|Shirt|Art Print|Print|Canvas|Printable)$", "", p["name"]).strip() or p["name"]
     p["name"] = re.sub(r"^2027\s+", "", p["name"])
     p["seasonal"] = any(w in t for w in ("christmas", "yule", "krampus", "saturnalia"))
+    # featured line: the minimalist "conquerors" tees (framed engraving, Next Level 3600)
+    p["featured"] = p["cat"] == "apparel" and "minimalist" in t
+    if p["featured"]:
+        p["type"] = "Back Print Tee" if "back print" in t else "Chest Print Tee"
     p["design"] = p["name"].lower()
     p["from"] = p["cat"] == "wall-art" and p["type"] != "Digital Download" or p["cat"] == "apparel"
     p["imgs"] = local_images(p)
@@ -108,9 +112,9 @@ CATS = {
         title="Greek Mythology Apparel & Classic Literature Shirts | Icarus Print Co.",
         h1="Greek Mythology & Literary Apparel",
         desc="Greek mythology shirts and sweatshirts, classic literature tees and stoic philosophy crewnecks. Icarus, Medusa, Persephone, Poe and more, printed to order.",
-        intro="Tees and crewneck sweatshirts for readers and myth lovers: Icarus, Medusa and Persephone from Greek mythology, Poe, Sherlock Holmes and Frankenstein from the classics, and Marcus Aurelius for the stoics. Printed to order on Comfort Colors garment-dyed tees and Gildan heavy-blend crewnecks.",
-        faq=[("What are the shirts printed on?", "Tees are Comfort Colors 1717 garment-dyed heavyweight cotton; sweatshirts are Gildan 18000 heavy-blend crewnecks. Each listing has a size chart."),
-             ("How do they fit?", "Unisex sizing. Comfort Colors tees run relaxed and slightly boxy; size down for a closer fit or up for an oversized look."),
+        intro="Tees and crewneck sweatshirts for history, myth and book lovers: the minimalist Conquerors tees (Alexander, Caesar, Napoleon, Genghis Khan and Icarus), Medusa and Persephone from Greek mythology, Poe, Sherlock Holmes and Frankenstein from the classics, and Marcus Aurelius for the stoics.",
+        faq=[("What are the shirts printed on?", "The Conquerors tees are fitted Next Level 3600 cotton tees. Most other tees are Comfort Colors 1717 garment-dyed heavyweight cotton, and sweatshirts are Gildan 18000 heavy-blend crewnecks. Each listing names its blank and has a size chart."),
+             ("How do they fit?", "Unisex sizing. Next Level 3600 tees are fitted; Comfort Colors tees run relaxed and slightly boxy. Size down for a closer fit or up for a looser look."),
              ("How long does shipping take?", "Each item is printed to order, usually in 2-5 business days, then shipped. Your Etsy checkout shows an estimated delivery date.")]),
     "wall-art": dict(
         path="/classical-wall-art/", nav="Wall Art",
@@ -133,6 +137,17 @@ CATS = {
 }
 
 
+FEAT = dict(
+    path="/minimalist-history-shirts/", nav="Conquerors",
+    title="Minimalist History Shirts: Alexander, Caesar, Napoleon & Genghis Khan Tees | Icarus Print Co.",
+    h1="The Conquerors Collection",
+    desc="Minimalist history t-shirts: Alexander the Great, Julius Caesar, Napoleon, Genghis Khan and Icarus as framed fine-line engravings, on the chest or large across the back.",
+    intro="Alexander on Bucephalus, Caesar on his warhorse, Napoleon crossing the Alps, Genghis Khan at full gallop and Icarus falling from the sun. Each is a fine-line engraving in a thin frame with the name and dates set underneath, printed small on the chest or large across the back of a fitted Next Level 3600 tee in black or white.",
+    faq=[("What is the difference between the two versions?", "The chest print has the framed design centred high on the chest, about 4 x 6.6 in. The back print puts the same design large across the back, about 12 x 16 in, with a small mark on the left chest."),
+         ("What are the shirts printed on?", "Next Level 3600: a fitted crew neck tee in combed ring-spun cotton, lightweight 4.3 oz. Unisex sizing; each listing has a size chart."),
+         ("How long does shipping take?", "Each shirt is printed to order in the USA, then shipped. Your Etsy checkout shows an estimated delivery date.")])
+
+
 # ---------------------------------------------------------------- templates
 def e(s):
     return html.escape(str(s), quote=True)
@@ -146,15 +161,16 @@ def announce():
     if TODAY <= dt.date(TODAY.year, 12, 13):
         msg = 'Holiday sale on Etsy &middot; Order calendars by Dec 13 for Christmas delivery'
     else:
-        msg = 'Real art, printed to order &middot; Shop the full collection on Etsy'
+        return f'<div class="announce"><a href="{FEAT["path"]}">New: The Conquerors Collection &middot; minimalist history tees</a></div>'
     return f'<div class="announce"><a href="{ETSY}">{msg}</a></div>'
 
 
 def header(active=""):
-    links = "".join(f'<a href="{c["path"]}"{" aria-current=page" if active == k else ""}>{c["nav"]}</a>' for k, c in CATS.items())
+    links = f'<a href="{FEAT["path"]}"{" aria-current=page" if active == "feat" else ""}>{FEAT["nav"]}</a>' + "".join(
+        f'<a href="{c["path"]}"{" aria-current=page" if active == k else ""}>{c["nav"]}</a>' for k, c in CATS.items())
     return f'''{announce()}
 <header class="hdr"><div class="hdr-in">
-  <nav class="nav-l" aria-label="Shop">{links}<a href="/the-wings-of-icarus/"{" aria-current=page" if active == "story" else ""}>The Story</a></nav>
+  <nav class="nav-l" aria-label="Shop">{links}</nav>
   <a class="logo" href="/" aria-label="{BRAND} home"><span class="logo-main">ICARUS</span><span class="logo-sub">PRINT CO.</span></a>
   <div class="nav-r"><a class="btn-sm" href="{ETSY}">Shop on Etsy</a></div>
   <button class="burger" aria-label="Menu" onclick="document.body.classList.toggle('menu')"><span></span><span></span></button>
@@ -164,7 +180,7 @@ def header(active=""):
 
 
 def footer():
-    cats = "".join(f'<li><a href="{c["path"]}">{c["h1"]}</a></li>' for c in CATS.values())
+    cats = f'<li><a href="{FEAT["path"]}">{FEAT["h1"]}</a></li>' + "".join(f'<li><a href="{c["path"]}">{c["h1"]}</a></li>' for c in CATS.values())
     return f'''<footer class="ftr"><div class="wrap ftr-grid">
   <div class="ftr-brand"><a class="logo logo-lg" href="/"><span class="logo-main">ICARUS</span><span class="logo-sub">PRINT CO.</span></a>
     <p>The Wings of Icarus. Greek mythology apparel, classical art prints and 2027 calendars made from real masterpieces.</p></div>
@@ -255,8 +271,8 @@ def crumbs(name, path):
 
 
 def rank(items):
-    off_season = TODAY.month != 12
-    return sorted(items, key=lambda p: (p["seasonal"] and off_season, -(p["favs"] * 5 + p["views"]), -p["created"]))
+    off_season = TODAY.month != 12 or TODAY.day > 25
+    return sorted(items, key=lambda p: (not p.get("featured"), p["seasonal"] and off_season, -(p["favs"] * 5 + p["views"]), -p["created"]))
 
 
 def one_per_design(items):
@@ -283,16 +299,30 @@ def build(data):
         return f'''<section class="wrap shelf"><div class="shelf-h"><h2>{label}</h2><a class="more" href="{CATS[k]["path"]}">View all {CATS[k]["nav"].lower()} &rarr;</a></div>
 <div class="grid g4">{"".join(card(p) for p in one_per_design(by[k])[:n])}</div></section>'''
 
+    feat = [p for p in by["apparel"] if p.get("featured")]
+    order = ["alexander", "caesar", "napoleon", "genghis", "icarus"]
+    pos = lambda p: next((i for i, w in enumerate(order) if w in p["design"]), 99)
+    feat_back = sorted([p for p in feat if p["type"] == "Back Print Tee"], key=pos)
+    others = [p for p in by["apparel"] if not p.get("featured")]
+    band = f'''<section class="feat-band"><div class="wrap">
+  <div class="shelf-h"><div><p class="kicker">New collection</p><h2>The Conquerors</h2></div><a class="more" href="{FEAT['path']}">Shop the collection &rarr;</a></div>
+  <p class="feat-intro">Five figures who flew too high or conquered too far, as framed fine-line engravings on a fitted tee. Large across the back, or small on the chest.</p>
+  <div class="grid g5">{"".join(card(p, lazy=False) for p in feat_back)}</div>
+</div></section>''' if feat_back else ""
+
     home = f'''<section class="hero">
   <img class="hero-img" src="/img/hero.webp" alt="Landscape with the Fall of Icarus, after Pieter Bruegel the Elder" width="2400" height="1300" fetchpriority="high">
   <div class="hero-txt wrap">
     <p class="kicker">The Wings of Icarus</p>
-    <h1>Greek mythology apparel &amp; classical art, made from real masterpieces.</h1>
-    <p class="hero-sub">Shirts, art prints and 2027 calendars inspired by myth, philosophy and the great books.</p>
-    <div class="hero-cta"><a class="btn" href="{CATS['apparel']['path']}">Shop apparel</a><a class="btn btn-ghost" href="{CATS['wall-art']['path']}">Shop wall art</a></div>
+    <h1>History and myth you can wear.</h1>
+    <p class="hero-sub">Minimalist tees of Alexander, Caesar, Napoleon, Genghis Khan and Icarus, plus art prints and 2027 calendars made from real masterpieces.</p>
+    <div class="hero-cta"><a class="btn" href="{FEAT['path']}">Shop the Conquerors</a><a class="btn btn-ghost" href="{CATS['apparel']['path']}">All apparel</a></div>
   </div>
 </section>
+{band}
 <section class="wrap tiles">{tiles_html}</section>
+<section class="wrap shelf"><div class="shelf-h"><h2>More apparel</h2><a class="more" href="{CATS['apparel']['path']}">View all apparel &rarr;</a></div>
+<div class="grid g4">{"".join(card(p) for p in one_per_design(others)[:8])}</div></section>
 {row("calendars", 4, "Best-selling 2027 calendars")}
 <section class="story-band"><div class="wrap story-grid">
   <img src="/img/gowy.webp" alt="The Flight of Icarus by Jacob Peter Gowy, 1636" loading="lazy" width="1000" height="1080">
@@ -301,7 +331,6 @@ def build(data):
   <p>The shop carries his name because the myth is about ambition, and about building something beautiful enough to be worth the risk. Every design starts from that kind of art.</p>
   <a class="btn btn-dark" href="/the-wings-of-icarus/">Read the story</a></div>
 </div></section>
-{row("apparel", 8, "Apparel")}
 {row("wall-art", 8, "Wall art")}
 <section class="wrap pillars">
   <div><h3>Real art, never AI</h3><p>The prints and calendars reproduce genuine public-domain paintings and engravings, restored from museum scans and credited to the artist.</p></div>
@@ -310,7 +339,25 @@ def build(data):
 </section>'''
     out["/"] = page("/", "Icarus Print Co. | The Wings of Icarus: Greek Mythology Apparel, Art Prints & Calendars",
                     "Icarus Print Co. (The Wings of Icarus) makes Greek mythology apparel, classical wall art and 2027 calendars from real public-domain masterpieces. Shop on Etsy.",
-                    home, ld=[ORG, WEBSITE, product_ld(by["calendars"][:4] + by["apparel"][:8] + by["wall-art"][:8])])
+                    home, ld=[ORG, WEBSITE, product_ld(feat_back + one_per_design(others)[:8] + by["calendars"][:4] + by["wall-art"][:8])])
+
+    # featured collection page -------------------------------------------
+    if feat:
+        fitems = sorted(feat, key=lambda p: (pos(p), p["type"] != "Back Print Tee"))
+        fchips = "".join(f'<button class="chip" data-f="{t}">{t}</button>' for t in ("Back Print Tee", "Chest Print Tee"))
+        fgrid = "".join(card(p, lazy=i > 5).replace('<a class="card"', f'<a class="card" data-t="{e(p["type"])}"', 1) for i, p in enumerate(fitems))
+        ffaq = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in FEAT["faq"])
+        fbody = f'''<section class="wrap cat-head"><nav class="bc"><a href="/">Home</a> / {FEAT["nav"]}</nav><p class="kicker">Minimalist history tees</p><h1>{FEAT["h1"]}</h1><p>{FEAT["intro"]}</p></section>
+<section class="wrap"><div class="chips"><button class="chip on" data-f="">All ({len(fitems)})</button>{fchips}</div>
+<div class="grid g4" id="grid">{fgrid}</div></section>
+<section class="wrap shelf"><div class="shelf-h"><h2>More apparel</h2><a class="more" href="{CATS['apparel']['path']}">View all apparel &rarr;</a></div>
+<div class="grid g4">{"".join(card(p) for p in one_per_design(others)[:4])}</div></section>
+<section class="wrap faq"><h2>Questions</h2>{ffaq}</section>
+<script>document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{{document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));const f=b.dataset.f;document.querySelectorAll('#grid .card').forEach(a=>a.hidden=!!f&&a.dataset.t!==f)}})</script>'''
+        ffaq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FEAT["faq"]]}
+        out[FEAT["path"]] = page(FEAT["path"], FEAT["title"], FEAT["desc"], fbody, active="feat",
+                                 ld=[ORG, crumbs(FEAT["h1"], FEAT["path"]), product_ld(fitems), ffaq_ld], og_img=feat_back[0]["imgs"][0] if feat_back else "/img/og.jpg")
 
     # category pages --------------------------------------------------
     for k, c in CATS.items():
@@ -404,7 +451,7 @@ def build(data):
         f = ROOT / (path.strip("/") or "index.html") if path.endswith(".html") else ROOT / path.strip("/") / "index.html"
         f.parent.mkdir(parents=True, exist_ok=True); f.write_text(doc)
     urls = [p for p in out if not p.endswith(".html")]
-    pri = {"/": "1.0", "/the-wings-of-icarus/": "0.8"}
+    pri = {"/": "1.0", "/the-wings-of-icarus/": "0.8", FEAT["path"]: "1.0"}
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod><priority>{pri.get(u, '0.6' if u in ('/privacy/', '/terms/') else '0.9')}</priority></url>\n" for u in urls) + "</urlset>\n")
     (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
