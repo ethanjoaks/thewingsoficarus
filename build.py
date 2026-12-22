@@ -83,6 +83,10 @@ KIND = [("calendars", lambda t: "calendar" in t),
 def enrich(p):
     t = p["title"].lower()
     p["cat"] = next(k for k, f in KIND if f(t))
+    # washed streetwear line: titles never say "shirt", so detect the blank from the tags
+    p["washed"] = "mineral wash tee" in [x.lower() for x in p.get("tags", [])]
+    if p["washed"]:
+        p["cat"] = "apparel"
     p["name"] = p["title"].split(" | ")[0].strip()
     parts = [s.strip() for s in p["title"].split(" | ")[1:]]
     p["sub"] = parts[0] if parts else ""
@@ -99,6 +103,8 @@ def enrich(p):
     p["featured"] = p["cat"] == "apparel" and "minimalist" in t
     if p["featured"]:
         p["type"] = "Back Print Tee" if "back print" in t else "Chest Print Tee"
+    if p["washed"]:
+        p["type"] = "Washed Tee"
     p["design"] = p["name"].lower()
     p["from"] = p["cat"] == "wall-art" and p["type"] != "Digital Download" or p["cat"] == "apparel"
     p["imgs"] = local_images(p)
@@ -112,9 +118,9 @@ CATS = {
         title="Greek Mythology Apparel & Classic Literature Shirts | Icarus Print Co.",
         h1="Greek Mythology & Literary Apparel",
         desc="Greek mythology shirts and sweatshirts, classic literature tees and stoic philosophy crewnecks. Icarus, Medusa, Persephone, Poe and more, printed to order.",
-        intro="Tees and crewneck sweatshirts for history, myth and book lovers: the minimalist Conquerors tees (Alexander, Caesar, Napoleon, Genghis Khan and Icarus), Medusa and Persephone from Greek mythology, Poe, Sherlock Holmes and Frankenstein from the classics, and Marcus Aurelius for the stoics.",
-        faq=[("What are the shirts printed on?", "The Conquerors tees are fitted Next Level 3600 cotton tees. Most other tees are Comfort Colors 1717 garment-dyed heavyweight cotton, and sweatshirts are Gildan 18000 heavy-blend crewnecks. Each listing names its blank and has a size chart."),
-             ("How do they fit?", "Unisex sizing. Next Level 3600 tees are fitted; Comfort Colors tees run relaxed and slightly boxy. Size down for a closer fit or up for a looser look."),
+        intro="Tees and crewneck sweatshirts for history, myth and book lovers: the washed black Alexander and Napoleon tees, the minimalist Conquerors tees (Alexander, Caesar, Napoleon, Genghis Khan and Icarus), Medusa and Persephone from Greek mythology, Poe, Sherlock Holmes and Frankenstein from the classics, and Marcus Aurelius for the stoics.",
+        faq=[("What are the shirts printed on?", "The washed tees are mineral or garment washed Lane Seven cotton. The Conquerors tees are fitted Next Level 3600 cotton tees. Most other tees are Comfort Colors 1717 garment-dyed heavyweight cotton, and sweatshirts are Gildan 18000 heavy-blend crewnecks. Each listing names its blank and has a size chart."),
+             ("How do they fit?", "Unisex sizing. The washed tees are a regular fit; Next Level 3600 tees are fitted; Comfort Colors tees run relaxed and slightly boxy. Size down for a closer fit or up for a looser look."),
              ("How long does shipping take?", "Each item is printed to order, usually in 2-5 business days, then shipped. Your Etsy checkout shows an estimated delivery date.")]),
     "wall-art": dict(
         path="/classical-wall-art/", nav="Wall Art",
@@ -161,7 +167,7 @@ def announce():
     if TODAY <= dt.date(TODAY.year, 12, 13):
         msg = 'Holiday sale on Etsy &middot; Order calendars by Dec 13 for Christmas delivery'
     else:
-        return f'<div class="announce"><a href="{FEAT["path"]}">New: The Conquerors Collection &middot; minimalist history tees</a></div>'
+        return f'<div class="announce"><a href="/#washed">New: the washed tees</a></div>'
     return f'<div class="announce"><a href="{ETSY}">{msg}</a></div>'
 
 
@@ -272,7 +278,7 @@ def crumbs(name, path):
 
 def rank(items):
     off_season = TODAY.month != 12 or TODAY.day > 25
-    return sorted(items, key=lambda p: (not p.get("featured"), p["seasonal"] and off_season, -(p["favs"] * 5 + p["views"]), -p["created"]))
+    return sorted(items, key=lambda p: (not p.get("washed"), not p.get("featured"), p["seasonal"] and off_season, -(p["favs"] * 5 + p["views"]), -p["created"]))
 
 
 def one_per_design(items):
@@ -303,14 +309,33 @@ def build(data):
     order = ["alexander", "caesar", "napoleon", "genghis", "icarus"]
     pos = lambda p: next((i for i, w in enumerate(order) if w in p["design"]), 99)
     feat_back = sorted([p for p in feat if p["type"] == "Back Print Tee"], key=pos)
-    others = [p for p in by["apparel"] if not p.get("featured")]
+    others = [p for p in by["apparel"] if not p.get("featured") and not p.get("washed")]
+    washed = sorted([p for p in by["apparel"] if p["washed"]], key=lambda p: -p["created"])
     band = f'''<section class="feat-band"><div class="wrap">
-  <div class="shelf-h"><div><p class="kicker">New collection</p><h2>The Conquerors</h2></div><a class="more" href="{FEAT['path']}">Shop the collection &rarr;</a></div>
+  <div class="shelf-h"><div><p class="kicker">The minimalist line</p><h2>The Conquerors</h2></div><a class="more" href="{FEAT['path']}">Shop the collection &rarr;</a></div>
   <p class="feat-intro">Five figures who flew too high or conquered too far, as framed fine-line engravings on a fitted tee. Large across the back, or small on the chest.</p>
   <div class="grid g5">{"".join(card(p, lazy=False) for p in feat_back)}</div>
 </div></section>''' if feat_back else ""
 
-    home = f'''<section class="hero">
+    # hero: the washed tees come first; falls back to the painting hero if none are live
+    def drop_card(p):
+        shot = next((w for w in ("napoleon", "alexander") if w in p["design"]), None)
+        im = (f'<img src="/img/washed-{shot}.webp" srcset="/img/washed-{shot}-640.webp 640w, /img/washed-{shot}.webp 1200w" sizes="(max-width:900px) 50vw, 38vw" '
+              if shot else f'<img src="{p["imgs"][0]}" ')
+        return (f'<a class="drop-card" href="{purl(p)}"><div class="drop-im">{im}alt="{e(p["name"])} washed tee, back print" width="1200" height="1500" fetchpriority="high"></div>'
+                f'<div class="drop-meta"><h2>{e(p["name"])}</h2><span>{price(p)}</span></div></a>')
+    if washed:
+        hero = f'''<section class="drop" id="washed">
+  <div class="drop-shots">{"".join(drop_card(p) for p in washed[:2])}</div>
+  <div class="drop-txt">
+    <p class="kicker">New</p>
+    <h1>The washed tees.</h1>
+    <p>Alexander split by lightning. Napoleon under his star. A small mark on the front, the whole thing on the back.</p>
+    <a class="btn btn-dark" href="{CATS['apparel']['path']}">Shop all apparel</a>
+  </div>
+</section>'''
+    else:
+        hero = f'''<section class="hero">
   <img class="hero-img" src="/img/hero.webp" alt="Landscape with the Fall of Icarus, after Pieter Bruegel the Elder" width="2400" height="1300" fetchpriority="high">
   <div class="hero-txt wrap">
     <p class="kicker">The Wings of Icarus</p>
@@ -318,7 +343,9 @@ def build(data):
     <p class="hero-sub">Minimalist tees of Alexander, Caesar, Napoleon, Genghis Khan and Icarus, plus art prints and 2027 calendars made from real masterpieces.</p>
     <div class="hero-cta"><a class="btn" href="{FEAT['path']}">Shop the Conquerors</a><a class="btn btn-ghost" href="{CATS['apparel']['path']}">All apparel</a></div>
   </div>
-</section>
+</section>'''
+
+    home = f'''{hero}
 {band}
 <section class="wrap tiles">{tiles_html}</section>
 <section class="wrap shelf"><div class="shelf-h"><h2>More apparel</h2><a class="more" href="{CATS['apparel']['path']}">View all apparel &rarr;</a></div>
@@ -339,7 +366,7 @@ def build(data):
 </section>'''
     out["/"] = page("/", "Icarus Print Co. | The Wings of Icarus: Greek Mythology Apparel, Art Prints & Calendars",
                     "Icarus Print Co. (The Wings of Icarus) makes Greek mythology apparel, classical wall art and 2027 calendars from real public-domain masterpieces. Shop on Etsy.",
-                    home, ld=[ORG, WEBSITE, product_ld(feat_back + one_per_design(others)[:8] + by["calendars"][:4] + by["wall-art"][:8])])
+                    home, ld=[ORG, WEBSITE, product_ld(washed + feat_back + one_per_design(others)[:8] + by["calendars"][:4] + by["wall-art"][:8])])
 
     # featured collection page -------------------------------------------
     if feat:
@@ -442,6 +469,9 @@ def build(data):
                "offers": {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": SITE + purl(p)}}
         out[purl(p)] = page(purl(p), f"{p['name']} {p['type']} | {BRAND}"[:70], (f"{p['name']} {p['type']}. " + " ".join(blurb(p)))[:155],
                             body, active=p["cat"], ld=[ORG, crumbs(c["h1"], c["path"]), pld], og_img=big[0])
+        if p["washed"]:   # was filed as an art print until 2026-12-22; keep the old links working
+            old = purl(dict(p, type="Art Print"))
+            out[old + "index.html"] = f'<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="{SITE}{purl(p)}"><meta http-equiv="refresh" content="0;url={purl(p)}"><a href="{purl(p)}">{e(p["name"])}</a>'
     catalog(prods)
 
     out["/404.html"] = page("/404.html", f"Page not found | {BRAND}", "Page not found.",
