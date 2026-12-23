@@ -106,6 +106,8 @@ def enrich(p):
     if p["washed"]:
         p["type"] = "Washed Tee"
     p["design"] = p["name"].lower()
+    # clothing line follows the model in the listing photos: washed + Conquerors are shot on him, everything else on her
+    p["line"] = ("him" if p["washed"] or p["featured"] else "her") if p["cat"] == "apparel" else None
     p["from"] = p["cat"] == "wall-art" and p["type"] != "Digital Download" or p["cat"] == "apparel"
     p["imgs"] = local_images(p)
     return p
@@ -154,6 +156,27 @@ FEAT = dict(
          ("How long does shipping take?", "Each shirt is printed to order in the USA, then shipped. Your Etsy checkout shows an estimated delivery date.")])
 
 
+FIT_FAQ = ("Is the sizing men's or women's?", "Every piece is cut in unisex sizes, so anything in either section can be worn by anyone. Check the size chart on the listing before you order.")
+SHIP_FAQ = ("How long does shipping take?", "Each item is printed to order, usually in 2-5 business days, then shipped. Your Etsy checkout shows an estimated delivery date.")
+LINES = {
+    "him": dict(
+        path="/for-him/", nav="For Him",
+        title="For Him: History Shirts, Washed Tees & Back Prints | Icarus Print Co.",
+        h1="For Him",
+        desc="Washed and fitted history tees for him: Alexander the Great, Napoleon, Julius Caesar, Genghis Khan and Icarus, on the chest or large across the back.",
+        intro="Washed black tees with Alexander and Napoleon across the back, and the Conquerors: fitted black or white tees with Alexander, Caesar, Napoleon, Genghis Khan and Icarus in fine line.",
+        faq=[("What are the shirts printed on?", "The washed tees are mineral or garment washed Lane Seven cotton. The Conquerors tees are Next Level 3600, a fitted lightweight cotton tee."), FIT_FAQ, SHIP_FAQ]),
+    "her": dict(
+        path="/for-her/", nav="For Her",
+        title="For Her: Greek Mythology & Literary Shirts and Sweatshirts | Icarus Print Co.",
+        h1="For Her",
+        desc="Relaxed tees and crewneck sweatshirts for her: Medusa, Persephone, Icarus, Edgar Allan Poe, Frankenstein, Sherlock Holmes and more.",
+        intro="Relaxed tees and soft crewnecks from the myths and the bookshelf: Medusa, Persephone, Icarus, Poe, Frankenstein, Sherlock Holmes and more.",
+        faq=[("What are they printed on?", "Most tees are Comfort Colors 1717, a garment-dyed heavyweight cotton, and the sweatshirts are Gildan 18000 crewnecks. Each listing names its blank."), FIT_FAQ, SHIP_FAQ]),
+}
+NAV = {"him": LINES["him"], "her": LINES["her"], "wall-art": CATS["wall-art"], "calendars": CATS["calendars"]}
+
+
 # ---------------------------------------------------------------- templates
 def e(s):
     return html.escape(str(s), quote=True)
@@ -172,8 +195,7 @@ def announce():
 
 
 def header(active=""):
-    links = f'<a href="{FEAT["path"]}"{" aria-current=page" if active == "feat" else ""}>{FEAT["nav"]}</a>' + "".join(
-        f'<a href="{c["path"]}"{" aria-current=page" if active == k else ""}>{c["nav"]}</a>' for k, c in CATS.items())
+    links = "".join(f'<a href="{c["path"]}"{" aria-current=page" if active == k else ""}>{c["nav"]}</a>' for k, c in NAV.items())
     return f'''{announce()}
 <header class="hdr"><div class="hdr-in">
   <nav class="nav-l" aria-label="Shop">{links}</nav>
@@ -186,7 +208,7 @@ def header(active=""):
 
 
 def footer():
-    cats = f'<li><a href="{FEAT["path"]}">{FEAT["h1"]}</a></li>' + "".join(f'<li><a href="{c["path"]}">{c["h1"]}</a></li>' for c in CATS.values())
+    cats = "".join(f'<li><a href="{c["path"]}">{c["h1"]}</a></li>' for c in NAV.values())
     return f'''<footer class="ftr"><div class="wrap ftr-grid">
   <div class="ftr-brand"><a class="logo logo-lg" href="/"><span class="logo-main">ICARUS</span><span class="logo-sub">PRINT CO.</span></a>
     <p>The Wings of Icarus. Greek mythology apparel, classical art prints and 2027 calendars made from real masterpieces.</p></div>
@@ -293,13 +315,14 @@ def one_per_design(items):
 def build(data):
     prods = [enrich(p) for p in data]
     by = {k: rank([p for p in prods if p["cat"] == k]) for k in CATS}
+    by |= {k: rank([p for p in prods if p["line"] == k]) for k in LINES}
     out = {}
 
     # home ------------------------------------------------------------
-    tiles = [("apparel", "/img/tile-apparel.webp", "Tees &amp; crewnecks"), ("wall-art", "/img/tile-wallart.webp", "Prints, canvas &amp; downloads"),
+    tiles = [("him", "/img/washed-napoleon.webp", "Washed &amp; fitted tees"), ("her", "/img/tile-her.webp", "Tees &amp; crewnecks"), ("wall-art", "/img/tile-wallart.webp", "Prints, canvas &amp; downloads"),
              ("calendars", "/img/tile-calendars.webp", "Twelve masterpieces for 2027")]
-    tiles_html = "".join(f'<a class="tile" href="{CATS[k]["path"]}"><div class="tile-im"><img src="{src}" alt="{e(CATS[k]["h1"])}" loading="lazy" width="900" height="1125"></div>'
-                         f'<div class="tile-txt"><span>{sub}</span><h3>{CATS[k]["nav"]}</h3></div></a>' for k, src, sub in tiles)
+    tiles_html = "".join(f'<a class="tile" href="{NAV[k]["path"]}"><div class="tile-im"><img src="{src}" alt="{e(NAV[k]["h1"])}" loading="lazy" width="900" height="1125"></div>'
+                         f'<div class="tile-txt"><span>{sub}</span><h3>{NAV[k]["nav"]}</h3></div></a>' for k, src, sub in tiles)
 
     def row(k, n, label):
         return f'''<section class="wrap shelf"><div class="shelf-h"><h2>{label}</h2><a class="more" href="{CATS[k]["path"]}">View all {CATS[k]["nav"].lower()} &rarr;</a></div>
@@ -331,7 +354,7 @@ def build(data):
     <p class="kicker">New</p>
     <h1>The washed tees.</h1>
     <p>Alexander split by lightning. Napoleon under his star. A small mark on the front, the whole thing on the back.</p>
-    <a class="btn btn-dark" href="{CATS['apparel']['path']}">Shop all apparel</a>
+    <div class="drop-cta"><a class="btn btn-dark" href="{LINES['him']['path']}">Shop for him</a><a class="btn btn-ghost-dark" href="{LINES['her']['path']}">Shop for her</a></div>
   </div>
 </section>'''
     else:
@@ -348,7 +371,7 @@ def build(data):
     home = f'''{hero}
 {band}
 <section class="wrap tiles">{tiles_html}</section>
-<section class="wrap shelf"><div class="shelf-h"><h2>More apparel</h2><a class="more" href="{CATS['apparel']['path']}">View all apparel &rarr;</a></div>
+<section class="wrap shelf"><div class="shelf-h"><h2>For her</h2><a class="more" href="{LINES['her']['path']}">Shop for her &rarr;</a></div>
 <div class="grid g4">{"".join(card(p) for p in one_per_design(others)[:8])}</div></section>
 {row("calendars", 4, "Best-selling 2027 calendars")}
 <section class="story-band"><div class="wrap story-grid">
@@ -377,17 +400,17 @@ def build(data):
         fbody = f'''<section class="wrap cat-head"><nav class="bc"><a href="/">Home</a> / {FEAT["nav"]}</nav><p class="kicker">Minimalist history tees</p><h1>{FEAT["h1"]}</h1><p>{FEAT["intro"]}</p></section>
 <section class="wrap"><div class="chips"><button class="chip on" data-f="">All ({len(fitems)})</button>{fchips}</div>
 <div class="grid g4" id="grid">{fgrid}</div></section>
-<section class="wrap shelf"><div class="shelf-h"><h2>More apparel</h2><a class="more" href="{CATS['apparel']['path']}">View all apparel &rarr;</a></div>
+<section class="wrap shelf"><div class="shelf-h"><h2>For her</h2><a class="more" href="{LINES['her']['path']}">Shop for her &rarr;</a></div>
 <div class="grid g4">{"".join(card(p) for p in one_per_design(others)[:4])}</div></section>
 <section class="wrap faq"><h2>Questions</h2>{ffaq}</section>
 <script>document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{{document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));const f=b.dataset.f;document.querySelectorAll('#grid .card').forEach(a=>a.hidden=!!f&&a.dataset.t!==f)}})</script>'''
         ffaq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FEAT["faq"]]}
-        out[FEAT["path"]] = page(FEAT["path"], FEAT["title"], FEAT["desc"], fbody, active="feat",
+        out[FEAT["path"]] = page(FEAT["path"], FEAT["title"], FEAT["desc"], fbody, active="him",
                                  ld=[ORG, crumbs(FEAT["h1"], FEAT["path"]), product_ld(fitems), ffaq_ld], og_img=feat_back[0]["imgs"][0] if feat_back else "/img/og.jpg")
 
     # category pages --------------------------------------------------
-    for k, c in CATS.items():
+    for k, c in (CATS | LINES).items():     # the old all-apparel URL stays live for search and Pinterest links
         items = by[k]; types = []
         for p in items:
             if p["type"] not in types:
@@ -406,7 +429,7 @@ def build(data):
 
     # shop all ---------------------------------------------------------
     allb = "".join(f'''<section class="wrap shelf"><div class="shelf-h"><h2>{c["h1"]}</h2><a class="more" href="{c["path"]}">Open {c["nav"].lower()} &rarr;</a></div>
-<div class="grid g4">{"".join(card(p) for p in by[k])}</div></section>''' for k, c in CATS.items())
+<div class="grid g4">{"".join(card(p) for p in by[k])}</div></section>''' for k, c in NAV.items())
     out["/shop/"] = page("/shop/", "Shop All | Icarus Print Co.", "Every Icarus Print Co. design: Greek mythology apparel, classical wall art prints and 2027 art calendars.",
                          f'<section class="wrap cat-head"><nav class="bc"><a href="/">Home</a> / Shop all</nav><h1>Shop all</h1><p>The full collection. Every product opens on the Icarus Print Co. Etsy shop, where checkout, shipping and returns are handled.</p></section>{allb}',
                          ld=[ORG, crumbs("Shop all", "/shop/")])
@@ -450,11 +473,11 @@ def build(data):
     for p in prods:
         if not p["imgs"]:
             continue
-        c = CATS[p["cat"]]
+        group = p["line"] or p["cat"]; c = (CATS | LINES)[group]
         big = [im["u570"].replace("il_570xN", "il_1140xN") for im in p["images"]]
         gal = "".join(f'<img src="{u}" alt="{e(p["name"])} {e(p["type"])}, photo {i + 1}" width="1140" height="1140"{" loading=lazy" if i else " fetchpriority=high"}>' for i, u in enumerate(big))
         text = "".join(f"<p>{e(x).replace(chr(10), '<br>')}</p>" for x in blurb(p))
-        rel = [q for q in one_per_design(by[p["cat"]]) if q["id"] != p["id"] and q["design"] != p["design"]][:4]
+        rel = [q for q in one_per_design(by[group]) if q["id"] != p["id"] and q["design"] != p["design"]][:4]
         body = f'''<section class="wrap pdp">
 <div class="pdp-gal">{gal}</div>
 <div class="pdp-info"><nav class="bc"><a href="/">Home</a> / <a href="{c['path']}">{c['nav']}</a></nav>
@@ -468,7 +491,7 @@ def build(data):
                "description": " ".join(blurb(p))[:500] or p["title"], "brand": {"@type": "Brand", "name": BRAND},
                "offers": {"@type": "Offer", "price": f"{p['price']:.2f}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": SITE + purl(p)}}
         out[purl(p)] = page(purl(p), f"{p['name']} {p['type']} | {BRAND}"[:70], (f"{p['name']} {p['type']}. " + " ".join(blurb(p)))[:155],
-                            body, active=p["cat"], ld=[ORG, crumbs(c["h1"], c["path"]), pld], og_img=big[0])
+                            body, active=group, ld=[ORG, crumbs(c["h1"], c["path"]), pld], og_img=big[0])
         if p["washed"]:   # was filed as an art print until 2026-12-22; keep the old links working
             old = purl(dict(p, type="Art Print"))
             out[old + "index.html"] = f'<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="{SITE}{purl(p)}"><meta http-equiv="refresh" content="0;url={purl(p)}"><a href="{purl(p)}">{e(p["name"])}</a>'

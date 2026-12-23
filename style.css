@@ -231,3 +231,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:.005em;line-hei
   .drop-meta{padding:12px 14px 0}.drop-card:first-child .drop-meta{padding-left:20px}.drop-meta h2{font-size:19px}
   .drop-txt{padding:32px 20px 0}
 }
+/* for him / for her: four tiles */
+.tiles{grid-template-columns:repeat(4,1fr)}
+.drop-cta{display:flex;gap:12px;flex-wrap:wrap}
+@media (max-width:1280px){.tile-txt{flex-direction:column;gap:8px}.tile-txt span{text-align:left}}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,1fr);gap:28px 14px}.tile img{aspect-ratio:4/5}.tile-txt h3{font-size:26px}}
